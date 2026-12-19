@@ -132,16 +132,20 @@ impl DetectedDrive {
         crate::partition_info::best_speed_test_partition_index(&self.partitions)
     }
 
-    /// Stable-ish identity for the cross-window "drive under test" registry.
-    /// Prefers the serial (survives re-enumeration / index shuffles); falls back
-    /// to the physical disk number when the serial is missing or `unknown`
-    /// (which would otherwise collide across drives).
+    /// Identity for the cross-window "drive under test" registry: the device
+    /// path a test worker opens (`\\.\PhysicalDrive1`, `/dev/sdb`), which is
+    /// unique per attached disk and does not move while the disk is attached.
+    ///
+    /// Deliberately **not** the serial. That is a firmware-reported string and
+    /// is not unique: two identical drives can report the same one, and then
+    /// testing either grays out both (KI-63). Falls back to the disk number
+    /// only if the path is somehow empty.
     pub fn lock_key(&self) -> String {
-        let s = self.serial.trim();
-        if s.is_empty() || s.eq_ignore_ascii_case("unknown") {
+        let path = self.device_id.trim();
+        if path.is_empty() {
             format!("disk{}", self.disk_number)
         } else {
-            s.to_string()
+            path.to_string()
         }
     }
 
@@ -209,18 +213,27 @@ mod tests {
         assert!(on_bus(BusKind::Usb).is_monitored(true));
     }
 
-    #[test]
-    fn lock_key_prefers_serial() {
-        assert_eq!(drive("ABC123", 2).lock_key(), "ABC123");
-        assert_eq!(drive("  ABC123  ", 2).lock_key(), "ABC123");
+    fn at(path: &str, serial: &str, disk_number: u32) -> DetectedDrive {
+        DetectedDrive { device_id: path.into(), ..drive(serial, disk_number) }
     }
 
     #[test]
-    fn lock_key_falls_back_to_disk_number_when_serial_missing() {
-        assert_eq!(drive("", 3).lock_key(), "disk3");
-        assert_eq!(drive("unknown", 3).lock_key(), "disk3");
-        assert_eq!(drive("UNKNOWN", 3).lock_key(), "disk3");
-        // Two unknown-serial drives must not collide.
-        assert_ne!(drive("unknown", 0).lock_key(), drive("unknown", 1).lock_key());
+    fn lock_key_is_the_device_path() {
+        assert_eq!(at(r"\\.\PhysicalDrive2", "ABC123", 2).lock_key(), r"\\.\PhysicalDrive2");
+        assert_eq!(at("  /dev/sdb ", "ABC123", 1).lock_key(), "/dev/sdb");
+    }
+
+    /// KI-63: two identical drives reporting one serial are still two drives.
+    #[test]
+    fn lock_key_separates_drives_that_share_a_serial() {
+        let a = at(r"\\.\PhysicalDrive0", "0000_0000_0000_0001.", 0);
+        let b = at(r"\\.\PhysicalDrive1", "0000_0000_0000_0001.", 1);
+        assert_ne!(a.lock_key(), b.lock_key());
+    }
+
+    #[test]
+    fn lock_key_falls_back_to_disk_number_when_path_missing() {
+        assert_eq!(drive("ABC123", 3).lock_key(), "disk3");
+        assert_ne!(drive("ABC123", 0).lock_key(), drive("ABC123", 1).lock_key());
     }
 }

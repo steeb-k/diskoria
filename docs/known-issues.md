@@ -91,7 +91,8 @@ window that is dropped without `cancel_all_tests()` would leak its lock**
 window lifecycle changes. Lock changes broadcast `UserEvent::Repaint` so other
 windows re-gray live. Drive Health never disables items (read-only); test pages
 gray drives locked elsewhere and also gate Start via `selected_drive_busy_elsewhere`.
-Identity is `DetectedDrive::lock_key()` (serial, else `disk{n}`).
+Identity is `DetectedDrive::lock_key()` (the device path — it was the serial
+until KI-63).
 
 ### KI-28 — Single-instance handoff crosses build boundaries `fragile`
 The single-instance guard (`lib.rs`, `acquire_single_instance_mutex`) is keyed on
@@ -818,6 +819,38 @@ and 1 unchanged. Worth remembering that Diskoria has **two** SMART readers with
 different reach — `smart_health` (verdict, WMI-first on Windows) and
 `smart_reader` (raw data, ioctl/pass-through) — and a change to one does not
 reach the other.
+
+### KI-63 — Two drives with one serial shared a test lock `bug` `fixed`
+Issue #10, against 1.7.3 on Windows: a laptop with two identical internal
+drives could not sector-test both at once. Starting a test on one made the
+other read **"This drive is being tested in another window"**.
+
+The registry in KI-17 was keyed on `DetectedDrive::lock_key()`, which returned
+the serial and fell back to `disk{n}` only when the serial was empty or
+`unknown`. The serial is whatever `Win32_DiskDrive.SerialNumber` (Windows) or
+sysfs `device/serial` (Linux) hands back, and nothing makes that unique: two
+drives that report the same non-empty string got the same key, so one lock
+covered both. Not the model name, as the report guessed — that is never
+compared — but identical drives are exactly where a shared serial turns up.
+The actual string on the reporting machine has not been seen.
+
+Fixed by keying the lock on `device_id`, the path the test worker opens
+(`\\.\PhysicalDriveN`, `/dev/sdX`). That is unique per attached disk by
+construction and does not move while the disk is attached, which is all a lock
+on a running test needs. Covered by unit tests in `detected_drive.rs`; not
+verified on hardware (no Windows machine available, and it needs two drives
+that collide).
+
+### KI-64 — Everything else keyed on the serial still collides `bug`
+Same cause as KI-63, not fixed. The monitor snapshots
+(`SharedAppState::snapshot_for`), `history_db` rows, alert cooldowns and
+suppression, the temperature-history cache and the tray icons are all keyed on
+`DetectedDrive::serial`. Two drives reporting one serial would share a history
+series, one tray icon's state and one alert cooldown; two drives with *no*
+serial both become `"unknown"` and do the same. Unlike the lock, these need an
+identity that survives a reboot, so the device path is not the answer — likely
+serial plus a disambiguator (model, size, or PNP/sysfs path) applied where
+enumeration finds a duplicate, with a thought for the existing history rows.
 
 ## Resolved
 
