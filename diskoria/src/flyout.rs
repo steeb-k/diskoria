@@ -378,7 +378,7 @@ fn draw_flyout_ui(ctx: &egui::Context, snap: &DriveSnapshot, t: &Theme, _dark: b
 
             // Last updated
             if snap.last_updated_unix > 0 {
-                let ago = chrono::Utc::now().timestamp() - snap.last_updated_unix;
+                let ago = jiff::Timestamp::now().as_second() - snap.last_updated_unix;
                 let ago_str = if ago < 60 {
                     format!("Updated {}s ago", ago)
                 } else if ago < 3600 {

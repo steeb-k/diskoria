@@ -7,12 +7,12 @@ description = "Diskoria - Windows storage scanning and benchmarking"
 publish = false
 
 [dependencies]
-chrono = "0.4"
 egui = "0.31"
 egui-winit = { version = "0.31", default-features = false, features = ["clipboard"] }
 egui_plot = "0.31"
 env_logger = "0.11"
 log = "0.4"
+jiff = "0.2"
 image = { version = "0.25", default-features = false, features = ["ico", "png", "bmp"] }
 png = "0.17"
 plotters = { version = "0.3", default-features = false, features = ["bitmap_backend", "line_series", "full_palette", "ttf"] }
@@ -21,7 +21,7 @@ rand = "0.8"
 rfd = "0.15"
 pollster = "0.3"
 rayon = "1"
-rusqlite = { version = "0.31", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -54,7 +54,9 @@ windows-sys = { version = "0.52", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
-wmi = "0.18"
+# No default features: the default is `chrono`, for WMI datetime fields this
+# app never reads, and chrono is unmaintained (RUSTSEC-2026-0543).
+wmi = { version = "0.18", default-features = false }
 
 [dev-dependencies]
 tempfile = "3"

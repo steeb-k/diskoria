@@ -132,7 +132,7 @@ pub fn check_alerts(
     cooldowns: &mut AlertCooldownTracker,
     conn: &rusqlite::Connection,
 ) -> Vec<AlertEvent> {
-    let now = chrono::Utc::now().timestamp();
+    let now = jiff::Timestamp::now().as_second();
     let mut alerts = Vec::new();
 
     let mut fire = |condition: AlertCondition, level: AlertLevel, detail: String| {

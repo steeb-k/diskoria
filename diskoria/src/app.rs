@@ -963,7 +963,7 @@ impl DiskoriaApp {
             self.demo_alert_pending = true;
             // Monitoring that has raised an alert has been running, so it has
             // history. The alerting drive runs warm; the others do not.
-            let now = chrono::Utc::now().timestamp();
+            let now = jiff::Timestamp::now().as_second();
             for (i, d) in crate::demo::drives().iter().enumerate() {
                 self.temp_history
                     .insert(d.serial.clone(), crate::demo::temperature_history(now, i == 1));
@@ -1807,7 +1807,7 @@ impl DiskoriaApp {
             // Connection was already closed and nothing was drained — nothing to do.
             return;
         }
-        let now_f64 = chrono::Utc::now().timestamp() as f64;
+        let now_f64 = jiff::Timestamp::now().as_second() as f64;
 
         for msg in msgs {
             match msg {
@@ -4967,8 +4967,8 @@ impl DiskoriaApp {
 
             if btn_resp.clicked() {
                 let test_type = if is_surface { "Read-only sector test" } else { "Read and write sector test" };
-                let now = chrono::Local::now();
-                let test_label = format!("{} - {}", now.format("%m/%d/%Y"), test_type);
+                let now = jiff::Zoned::now();
+                let test_label = format!("{} - {}", now.strftime("%m/%d/%Y"), test_type);
                 // Stage the export; a themed modal then asks whether to embed a
                 // health report (HTML) or save the chart alone (PNG). The worker
                 // (with the chosen save dialog) is spawned from there.

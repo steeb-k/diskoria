@@ -1044,8 +1044,8 @@ fn base64_encode(data: &[u8]) -> String {
 /// inlined above the report header at content width (rounded corners) with a
 /// click-to-open zoom/pan lightbox; the Drive Health page itself passes `None`.
 fn build_report_html(drive: &DetectedDrive, report: &SmartReport, chart_png: Option<&[u8]>) -> String {
-    let now = chrono::Local::now();
-    let ts = now.format("%Y-%m-%d %H:%M:%S").to_string();
+    let now = jiff::Zoned::now();
+    let ts = now.strftime("%Y-%m-%d %H:%M:%S").to_string();
     let capacity = crate::detected_drive::DetectedDrive::format_size(drive.size_bytes);
 
     // Optional embedded performance chart: a clickable thumbnail above the header
@@ -1651,7 +1651,7 @@ fn draw_temperature_history(
     *range = (*range).min(4);
 
     let left = content_x + margin;
-    let now_unix = chrono::Utc::now().timestamp() as f64;
+    let now_unix = jiff::Timestamp::now().as_second() as f64;
     let window_secs = WINDOWS[*range];
     let cutoff = now_unix - window_secs;
 

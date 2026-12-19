@@ -97,7 +97,7 @@ use crate::smart_reader::{AtaSmartData, NvmeHealthData, UfsHealthData, SmartRepo
 
 /// Build a `HealthSnapshot` from a drive + its current `SmartReport`.
 pub fn extract_snapshot(drive: &DetectedDrive, report: &SmartReport) -> HealthSnapshot {
-    let timestamp_unix = chrono::Utc::now().timestamp();
+    let timestamp_unix = jiff::Timestamp::now().as_second();
     let raw_json = report_to_json(report);
 
     match report {
