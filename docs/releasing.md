@@ -69,11 +69,60 @@ happen: `git tag` is the record of what shipped.
    must be done by running the installer manually. Update checks are
    installed-only by design (KI-23).
 
+## Releasing from CI
+
+`.github/workflows/release.yml` does steps 3 and 5-7 on GitHub's runners, so a
+release no longer needs a Windows machine to build or sign. It has two modes:
+
+- **Rehearsal** (`workflow_dispatch`): builds the signed `diskoria.exe` +
+  installer and both Linux architectures from any ref and uploads them as
+  workflow artifacts. Publishes nothing. This is the build a human tests.
+- **Release** (pushing a bare version tag): the same build, then one release on
+  `steeb-k/diskoria-binaries` with all six assets attached in a single call,
+  then the asset-less GitHub Release here. Both take their notes from
+  `docs/release-notes/<ver>.md`.
+
+The sequence:
+
+1. Land the work, bump the version (checklist steps 1-2) and commit
+   `docs/release-notes/<ver>.md` with it. All of it on `main`.
+2. Rehearse and test — the rule from step 3 stands: never tag before a human
+   has tested the build, installed as well as portable.
+   ```sh
+   gh workflow run release.yml --ref main
+   gh run download <run-id> --dir /tmp/diskoria-rehearsal
+   ```
+3. Tag. That is the release.
+   ```sh
+   git tag 1.7.4 && git push origin 1.7.4
+   ```
+
+The run refuses a tag up front, before building anything, when the tag differs
+from `diskoria/Cargo.toml`, the notes file is missing, the tagged commit is not
+on `main`, or the publishing token is absent. A tag that fails that gate can be
+deleted and pushed again; one that has published cannot be reused.
+
+One-time setup the workflow depends on:
+
+| What | Why |
+|------|-----|
+| Federated credentials on the Azure signing app, subjects `repo:steeb-k/diskoria:environment:release` and its immutable-ID spelling | `azure/login` trades a GitHub OIDC token for an Azure CLI session; no signing key is stored anywhere. |
+| Secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Identify that app. The account and profile come from `scripts/artifact-signing-metadata.ci.json`. |
+| Secret `DISKORIA_BINARIES_TOKEN` | A fine-grained token with Contents read/write on `steeb-k/diskoria-binaries` only; the workflow's own token cannot write to another repository. |
+
+The Linux assets come from native runners, one per architecture. The ARM64 job
+sets `RUST_FONTCONFIG_DLOPEN=1` so the asset stays what the cross build
+produced (KI-53). The local scripts below still work and remain the fallback.
+
 ## Release notes
 
 Draw them from `docs/known-issues.md` — each fix moved to **Resolved** in that
 release is a line. Keep KI numbers in the notes; they are stable identifiers and
 make it possible to trace a user report back to the entry.
+
+Commit them as `docs/release-notes/<ver>.md` alongside the version bump: the
+release workflow publishes that file verbatim on both repositories and refuses
+a tag without it.
 
 No emoji. Plain, professional English: no decorative symbols, no marketing voice,
 no call-to-action headings. State what went wrong, then what it does now.
