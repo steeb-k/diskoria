@@ -156,7 +156,7 @@ pub fn query_temperature_history(
     serial: &str,
     hours: u32,
 ) -> Result<Vec<(i64, i32)>> {
-    let cutoff = chrono::Utc::now().timestamp() - (hours as i64 * 3600);
+    let cutoff = jiff::Timestamp::now().as_second() - (hours as i64 * 3600);
     let mut stmt = conn.prepare(
         "SELECT timestamp, temp_c
            FROM health_snapshots
@@ -271,7 +271,7 @@ mod tests {
     fn prune_removes_old_rows() {
         let conn = open_test_db();
         // Insert a very old snapshot (90+ days ago)
-        let old_ts = chrono::Utc::now().timestamp() - 8_000_000;
+        let old_ts = jiff::Timestamp::now().as_second() - 8_000_000;
         insert_snapshot(&conn, &make_snap("SN789", 40, old_ts)).unwrap();
 
         let before: i64 = conn
