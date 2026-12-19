@@ -64,7 +64,7 @@ assets/                appicon2.ico (window + notification icon, About page —
 | `docs/known-issues.md` | Living bug/oddity log (KI-1…). **Append here** when you find something; mark items resolved when fixed. |
 | `docs/refactor-roadmap.md` | Done vs. deferred cleanup; the `pages/` split pattern; the planned `PageLayout` / enum-test-state / `StorageBackend` work. |
 | `docs/testing.md` | What's tested and how to run it. |
-| `docs/releasing.md` | Release checklist: version bump, unsigned build → manual test → sign, **tag the source repo**, artifacts on diskoria-binaries. |
+| `docs/releasing.md` | Release checklist: version bump, unsigned build → manual test → sign, **tag the source repo**, artifacts on diskoria-binaries; and the CI route (rehearse, test, push the tag). |
 | `docs/monitoring.md` | Pro-Monitoring subsystem (tray icons, flyout, alert engine, history DB, toasts, settings). |
 | `docs/smart-telemetry-reference.md` | Windows SMART/NVMe IOCTL reference for extending telemetry. |
 | `docs/TODO.md` | Forward-looking feature backlog. |
@@ -257,8 +257,12 @@ headless GUI test — window/tray/disk paths are verified manually (see
 
 ### CI
 
-Two workflows run on push + PR. Neither builds or publishes a release — that
-stays local and signed (`docs/releasing.md`).
+Two workflows run on push + PR. Neither builds or publishes a release. A third,
+`release.yml`, runs on a pushed version tag: it builds the Windows exe +
+installer (signed over Azure OIDC — no stored key) and both Linux
+architectures, then publishes all six assets to diskoria-binaries in one call.
+Dispatched by hand it builds the same artifacts and publishes nothing — the
+rehearsal a human tests before tagging (`docs/releasing.md` § Releasing from CI).
 
 - `.github/workflows/ci.yml` — `cargo build` + `cargo test` against
   `diskoria/Cargo.toml`, on **windows-latest and ubuntu-latest** (one job per

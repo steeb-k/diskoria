@@ -1,0 +1,28 @@
+{
+  "_comment": [
+    "The Artifact Signing account, in the form CI needs (release.yml).",
+    "",
+    "Same account and profile as artifact-signing-metadata.json beside it; the",
+    "names are not secrets, the authorisation to use them is (an Azure federated",
+    "credential trusting repo:steeb-k/diskoria:environment:release).",
+    "",
+    "azure/login authenticates with a GitHub OIDC token and then runs az login,",
+    "so what a runner holds is an Azure CLI session. Every other credential type",
+    "is excluded: the environment-based ones are not set by azure/login, and an",
+    "interactive one would hang a non-interactive job until the step timed out."
+  ],
+  "Endpoint": "https://wus.codesigning.azure.net/",
+  "CodeSigningAccountName": "skz-code",
+  "CertificateProfileName": "ddrx-pcsvc",
+  "ExcludeCredentials": [
+    "EnvironmentCredential",
+    "WorkloadIdentityCredential",
+    "ManagedIdentityCredential",
+    "SharedTokenCacheCredential",
+    "VisualStudioCredential",
+    "VisualStudioCodeCredential",
+    "AzurePowerShellCredential",
+    "AzureDeveloperCliCredential",
+    "InteractiveBrowserCredential"
+  ]
+}
